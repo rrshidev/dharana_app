@@ -205,6 +205,8 @@
   "filterDifficultyBeginner": "★ Beginner",
   "filterDifficultyIntermediate": "★★ Intermediate",
   "filterDifficultyAdvanced": "★★★ Advanced",
+  "filterDifficultyExpert": "★★★★ Expert",
+  "filterDifficultyMaster": "★★★★★ Master",
   "filterCategorySitLie": "Sitting and lying",
   "filterCategoryStand": "Standing poses",
   "filterCategoryHands": "On hands",

@@ -22,6 +22,7 @@ class _FilterScreenState extends State<FilterScreen> {
   String? _error;
   bool _hasSearched = false;
 
+  // Только эффекты, которые реально заполнены в API/ботах.
   final _effectKeys = [
     'back_pain',
     'calm_mind',
@@ -31,15 +32,9 @@ class _FilterScreenState extends State<FilterScreen> {
     'balance',
     'strength',
     'stress_relief',
-    'strength_abs',
-    'knees',
-    'neck_pain',
-    'circulation',
-    'lungs',
-    'weight_loss',
   ];
 
-  final _difficultyKeys = ['1', '2', '3'];
+  final _difficultyKeys = ['1', '2', '3', '4', '5'];
 
   final _categoryKeys = [
     'sit_lie+',
@@ -68,18 +63,6 @@ class _FilterScreenState extends State<FilterScreen> {
         return l10n.filterEffectStrength;
       case 'stress_relief':
         return l10n.filterEffectStressRelief;
-      case 'strength_abs':
-        return l10n.filterEffectAbs;
-      case 'knees':
-        return l10n.filterEffectKnees;
-      case 'neck_pain':
-        return l10n.filterEffectNeck;
-      case 'circulation':
-        return l10n.filterEffectCirculation;
-      case 'lungs':
-        return l10n.filterEffectLungs;
-      case 'weight_loss':
-        return l10n.filterEffectWeightLoss;
     }
     return key;
   }
@@ -92,6 +75,10 @@ class _FilterScreenState extends State<FilterScreen> {
         return l10n.filterDifficultyIntermediate;
       case '3':
         return l10n.filterDifficultyAdvanced;
+      case '4':
+        return l10n.filterDifficultyExpert;
+      case '5':
+        return l10n.filterDifficultyMaster;
     }
     return key;
   }
