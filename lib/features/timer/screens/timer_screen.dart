@@ -318,6 +318,12 @@ class _TimerScreenState extends State<TimerScreen> with TickerProviderStateMixin
     }
   }
 
+  String _displayName(Map<String, dynamic> a) {
+    final isEn = Localizations.localeOf(context).languageCode == 'en';
+    if (isEn) return (a['name_en'] ?? a['name_display'] ?? a['name'] ?? '').toString();
+    return (a['name_ru'] ?? a['name_display'] ?? a['name'] ?? '').toString();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -340,17 +346,117 @@ class _TimerScreenState extends State<TimerScreen> with TickerProviderStateMixin
           : SafeArea(
               child: Column(
                 children: [
-                  const SizedBox(height: 24),
-                  _buildTimerCircle(),
-                  const SizedBox(height: 20),
-                  _buildAsanaInfo(),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 12),
+                  _buildCurrentCard(l10n),
+                  const SizedBox(height: 12),
+                  _buildCompactTimer(l10n),
+                  const SizedBox(height: 12),
                   _buildControls(),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   _buildProgressList(),
                 ],
               ),
             ),
+    );
+  }
+
+  Widget _buildCurrentCard(AppLocalizations l10n) {
+    final current = _asanas[_currentAsanaIndex];
+    final next = (_currentAsanaIndex + 1 < _asanas.length) ? _asanas[_currentAsanaIndex + 1] : null;
+    final showNext = _mode == TimerMode.rest && next != null;
+    final display = showNext ? next : current;
+    final name = _displayName(display);
+    final imageUrl = display['image_url'] as String?;
+    final duration = (display['duration_seconds'] as num?)?.toInt() ?? 0;
+    final isEn = Localizations.localeOf(context).languageCode == 'en';
+    final badge = _mode == TimerMode.rest
+        ? (isEn ? 'Next' : 'Далее')
+        : _mode == TimerMode.compensation
+            ? (isEn ? 'Recovery' : 'Восстановление')
+            : (isEn ? 'Current pose' : 'Текущая асана');
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        decoration: BoxDecoration(color: AppTheme.Surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppTheme.CardBorder)),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 16 / 10,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _StepImage(url: imageUrl),
+                  Positioned(left: 10, top: 10, child: _Pill(text: '${_currentAsanaIndex + 1} / ${_asanas.length}')),
+                  Positioned(right: 10, top: 10, child: _Pill(text: _modeLabel(l10n), color: _modeColor().withValues(alpha: 0.85))),
+                  Positioned(
+                    left: 0, right: 0, bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(14, 28, 14, 12),
+                      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0xB3000000)])),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                        Text(badge.toUpperCase(), style: const TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 0.6, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 2),
+                        Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 2),
+                        Text('$duration ${isEn ? 'sec' : 'сек'}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                      ]),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompactTimer(AppLocalizations l10n) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 96,
+            height: 96,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox(
+                  width: 96, height: 96,
+                  child: CircularProgressIndicator(
+                    value: _progressController.value,
+                    strokeWidth: 7,
+                    backgroundColor: AppTheme.SurfaceLight,
+                    valueColor: AlwaysStoppedAnimation(_modeColor()),
+                  ),
+                ),
+                Text(_fmt(_secondsRemaining), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w300, color: _modeColor())),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_modeLabel(l10n), style: TextStyle(color: _modeColor(), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 4),
+              Text('${_currentAsanaIndex + 1} / ${_asanas.length}', style: Theme.of(context).textTheme.bodyMedium),
+              const SizedBox(height: 4),
+              Text(
+                _mode == TimerMode.rest
+                    ? (Localizations.localeOf(context).languageCode == 'en' ? 'Rest, then next pose starts automatically' : 'Отдых, затем следующая асана начнётся автоматически')
+                    : _mode == TimerMode.compensation
+                        ? (Localizations.localeOf(context).languageCode == 'en' ? 'Finish gently' : 'Мягкое завершение практики')
+                        : (Localizations.localeOf(context).languageCode == 'en' ? 'Follow the pace and breathe calmly' : 'Следуйте темпу и дышите спокойно'),
+                style: TextStyle(fontSize: 12, color: AppTheme.TextSecondary),
+              ),
+            ]),
+          ),
+        ],
+      ),
     );
   }
 
@@ -372,82 +478,6 @@ class _TimerScreenState extends State<TimerScreen> with TickerProviderStateMixin
             },
             icon: const Icon(Icons.settings),
             label: Text(l10n.timerSetup),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTimerCircle() {
-    return AnimatedBuilder(
-      animation: Listenable.merge([_progressController, _pulseController]),
-      builder: (context, child) {
-        final pulse = (_isRunning && !_isPaused)
-            ? 1.0 + (_pulseController.value * 0.02)
-            : 1.0;
-        return Transform.scale(
-          scale: pulse,
-          child: SizedBox(
-            width: 220,
-            height: 220,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                SizedBox(
-                  width: 220,
-                  height: 220,
-                  child: CircularProgressIndicator(
-                    value: _progressController.value,
-                    strokeWidth: 8,
-                    backgroundColor: AppTheme.SurfaceLight,
-                    valueColor: AlwaysStoppedAnimation(_modeColor()),
-                  ),
-                ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _fmt(_secondsRemaining),
-                      style: TextStyle(
-                        fontSize: 48,
-                        fontWeight: FontWeight.w300,
-                        color: _modeColor(),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _modeLabel(AppLocalizations.of(context)!),
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: _modeColor().withValues(alpha: 0.7),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildAsanaInfo() {
-    if (_asanas.isEmpty) return const SizedBox();
-    final current = _asanas[_currentAsanaIndex];
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32),
-      child: Column(
-        children: [
-          Text(
-            current['name_display'] ?? current['name'] ?? '',
-            style: Theme.of(context).textTheme.headlineMedium,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${_currentAsanaIndex + 1} / ${_asanas.length}',
-            style: Theme.of(context).textTheme.bodyMedium,
           ),
         ],
       ),
@@ -606,6 +636,67 @@ class _TimerScreenState extends State<TimerScreen> with TickerProviderStateMixin
           );
         },
       ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  final String text;
+  final Color? color;
+  const _Pill({required this.text, this.color});
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(color: color ?? Colors.black45, borderRadius: BorderRadius.circular(20)),
+      child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+    );
+  }
+}
+
+class _StepImage extends StatefulWidget {
+  final String? url;
+  const _StepImage({required this.url});
+  @override
+  State<_StepImage> createState() => _StepImageState();
+}
+
+class _StepImageState extends State<_StepImage> {
+  bool _triedPng = false;
+  bool _failed = false;
+
+  @override
+  void didUpdateWidget(covariant _StepImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) { _triedPng = false; _failed = false; }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final raw = widget.url;
+    if (raw == null || raw.isEmpty || _failed) {
+      return Container(color: AppTheme.SurfaceLight, child: const Center(child: Text('🧘', style: TextStyle(fontSize: 52))));
+    }
+    String resolved = ApiClient().resolveUrl(raw);
+    if (_triedPng && RegExp(r'\.(jpg|jpeg)(\?|$)', caseSensitive: false).hasMatch(resolved)) {
+      resolved = resolved.replaceFirstMapped(RegExp(r'\.(jpg|jpeg)(\?|$)', caseSensitive: false), (m) => '.png${m.group(2) ?? ''}');
+    }
+    return Image.network(
+      resolved,
+      fit: BoxFit.contain,
+      alignment: Alignment.center,
+      errorBuilder: (context, error, stack) {
+        if (!_triedPng && RegExp(r'\.(jpg|jpeg)(\?|$)', caseSensitive: false).hasMatch(resolved)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) setState(() => _triedPng = true); });
+          return Container(color: AppTheme.SurfaceLight);
+        }
+        WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted && !_failed) setState(() => _failed = true); });
+        return Container(color: AppTheme.SurfaceLight, child: const Center(child: Text('🧘', style: TextStyle(fontSize: 52))));
+      },
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) return child;
+        return Container(color: AppTheme.SurfaceLight, child: const Center(child: CircularProgressIndicator(strokeWidth: 2)));
+      },
     );
   }
 }
